@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AirCaste | Air Quality Forecasting</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Arial,sans-serif}
+body{background:#eaf1f4;color:#263b45}
+header{background:#0c303a;color:#fff;padding:16px 6%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;position:sticky;top:0;z-index:9;box-shadow:0 2px 10px #0003}
+header h1{font-size:28px;color:#65dfc1}header p{font-size:12px;margin-top:3px;color:#b9d6dc}
+nav a{color:#fff;text-decoration:none;margin:6px;font-size:14px;opacity:.85}nav a:hover{opacity:1;color:#65dfc1}
+.hero{padding:60px 7%;color:#fff;position:relative;overflow:hidden;background:radial-gradient(circle at 85% 20%,#2dd4bf55,transparent 40%),linear-gradient(120deg,#0c303a,#14505b 55%,#1f9d8a)}
+.hero:before{content:"";position:absolute;inset:0;background:radial-gradient(#ffffff14 1.5px,transparent 1.5px) 0 0/28px 28px}
+.hero>*{position:relative}.hero h2{font-size:34px;margin-bottom:14px}.hero p{max-width:720px;line-height:1.7;color:#d8eef0}
+.chips{margin-top:22px;display:flex;gap:12px;flex-wrap:wrap}.chips span{background:#ffffff1f;border:1px solid #ffffff33;padding:8px 14px;border-radius:30px;font-size:13px}
+.container{padding:30px 7%}.section{margin-bottom:34px;scroll-margin-top:80px}.section h2{color:#14505b;margin-bottom:16px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px;margin-top:12px}
+.card,.panel{background:#fff;padding:20px;border-radius:12px;box-shadow:0 3px 12px #00000012}
+.card{border-top:4px solid var(--c,#168477)}.card h3{color:#687d86;font-size:14px}.card h2{font-size:30px;margin:12px 0 4px;color:var(--c,#147b70)}.card p{color:#71818a;font-size:13px}
+.panel{margin-top:16px}.panel h3{color:#14505b;margin-bottom:12px}
+select,input{padding:10px;border:1px solid #b9c8ce;border-radius:6px;margin:6px 0}
+button{background:#168477;color:#fff;border:0;padding:11px 18px;border-radius:6px;cursor:pointer;margin:8px 5px 8px 0}button:hover{background:#105e57}
+.status{display:inline-block;background:#dff5ed;color:#13735e;padding:6px 12px;border-radius:20px;font-size:13px;margin:4px 6px 4px 0}
+.forecast{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
+.forecast div{padding:16px;text-align:center;border-radius:8px;background:#e9f5f2;border-bottom:4px solid var(--c)}.forecast h4{color:#14505b;margin-bottom:8px}.forecast strong{font-size:26px;color:var(--c)}
+.alert{padding:14px;border-left:5px solid;margin:10px 0;border-radius:5px;line-height:1.6}
+.alert.danger{background:#fde2e2;border-color:#dc2626}.alert.warn{background:#fff3d9;border-color:#e6a52d}.alert.info{background:#dff5ed;border-color:#16a34a}
+.small{font-size:13px;color:#73848b;line-height:1.6}canvas{width:100%;display:block}
+.two{display:grid;grid-template-columns:1.1fr 1fr;gap:16px;align-items:start}
+.strip{display:grid;grid-template-columns:repeat(72,1fr);gap:1px;margin:8px 0}.strip i{height:22px;background:#d5e3e8;border-radius:1px}.strip i.on{background:#e6a52d}
+.row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed #cfdde2;font-size:14px}.row span{color:#687d86}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}.stats div{background:#e9f5f2;border-radius:8px;padding:8px;text-align:center;font-size:12px;color:#687d86}.stats b{display:block;font-size:19px;color:#14505b}
+.mapbox{border-radius:12px;overflow:hidden;border:1px solid #c5d6dc}.mapbox svg{display:block;width:100%;max-height:560px}
+@keyframes pu{0%{r:3;opacity:1}100%{r:11;opacity:0}}.fire{animation:pu 2s infinite}
+input[type=range]{width:100%;padding:0;accent-color:#168477}
+#toast{position:fixed;right:18px;bottom:18px;background:#168477;color:#fff;padding:11px 18px;border-radius:10px;display:none;z-index:99}
+footer{background:#0c303a;color:#fff;text-align:center;padding:22px;line-height:1.8}
+@media(max-width:850px){.two{grid-template-columns:1fr}header{flex-direction:column}.hero h2{font-size:26px}}
+</style>
+</head>
+<body>
+<header>
+ <div><h1>AirCaste</h1><p>Air Pollution &amp; Weather Coupled Forecasting System · Team AeroPulse</p></div>
+ <nav><a href="#dashboard">Dashboard</a><a href="#monitoring">Monitoring</a><a href="#inversion">Inversion</a><a href="#plume">Plume Map</a><a href="#forecast">Forecast</a><a href="#alerts">Alerts</a><a href="#evaluation">Evaluation</a></nav>
+</header>
+<section class="hero">
+ <h2>Monitor Air. Understand Weather. Forecast Tomorrow.</h2>
+ <p>AirCaste is a Delhi NCR focused air pollution and weather forecasting dashboard. It monitors PM2.5, PM10, O₃ and NOx, detects atmospheric inversion, tracks stubble-burning plumes and presents a 72-hour AQI forecast.</p>
+ <div class="chips"><span id="hAqi">AQI: –</span><span id="hLoc">Delhi</span><span id="hSrc">Loading…</span></div>
+</section>
+<div class="container">
+
+<section class="section" id="dashboard"><h2>1. Weather &amp; Pollution Data Collection</h2>
+ <div class="panel"><h3>Data Collection Status</h3>
+  <span class="status" id="src">…</span><span class="status" id="lastUpdate">Last updated: –</span><span class="status" id="cd">Next check: –</span>
+  <p class="small">Weather inputs: temperature (2 m &amp; 850 hPa), wind speed/direction, planetary boundary layer height. Pollution inputs: PM2.5, PM10, O₃, NO₂ (NOx). Source: Open-Meteo (CAMS) – falls back to simulated values if offline.</p>
+  <button onclick="refresh(true)">Collect &amp; Process New Data</button><p class="small" id="processStatus"></p></div></section>
+
+<section class="section" id="monitoring"><h2>2. Air Quality &amp; Pollutant Monitoring</h2>
+ <label>Select Location: </label><select id="location" onchange="refresh(true,1)"><option>Delhi</option><option>Noida</option><option>Gurugram</option><option>Faridabad</option></select>
+ <div class="cards" id="cards"></div>
+ <div class="panel"><h3>Pollutants – Last 24 Hours (µg/m³)</h3><canvas id="c2" style="height:260px"></canvas></div></section>
+
+<section class="section" id="inversion"><h2>3. Atmospheric Inversion Detection</h2>
+ <div class="panel"><h3 id="invStatus"></h3><div id="invBody"></div></div></section>
+
+<section class="section" id="plume"><h2>4. Stubble-Burning Pollution Plume Monitoring</h2>
+ <div class="panel two"><div><div class="mapbox" id="map"></div>
+  <p class="small" style="margin-top:10px"><b id="hrLbl"></b> – drag to see where the plume will be:</p><input type="range" id="hr" min="0" max="72" value="24" oninput="drawMap()"></div>
+  <div><h3>Plume Summary</h3><div id="plumeBody"></div></div></div></section>
+
+<section class="section" id="forecast"><h2>5. 72-Hour AQI Forecast</h2>
+ <div class="panel"><h3>Predicted Air Quality (peak AQI in window)</h3><div class="forecast" id="fcards"></div><canvas id="c1" style="height:320px"></canvas>
+ <p class="small">Forecast = model AQI (from forecast PM2.5/PM10) adjusted ×1.12 during detected inversion hours. Coloured bands show AQI categories.</p></div></section>
+
+<section class="section" id="alerts"><h2>6. Air Quality Alerts</h2><div class="panel" id="alertBox"></div></section>
+
+<section class="section" id="updates"><h2>7. Forecast Update System</h2>
+ <div class="panel"><p>The dashboard checks for new data every 5 minutes. When a new reading arrives it re-processes pollutants, inversion, plume track, forecast and alerts automatically.</p>
+ <button onclick="refresh(true)">Refresh Dashboard</button><div id="log" class="small" style="margin-top:8px"></div></div></section>
+
+<section class="section" id="evaluation"><h2>8. Forecast Performance Evaluation</h2>
+ <div class="panel"><h3>Forecast vs Observed – last 24 hours</h3><canvas id="c3" style="height:230px"></canvas><div class="stats" id="ev"></div></div>
+ <div class="panel"><h3>Compare a single forecast with an actual observation</h3>
+  <label>Forecast AQI: </label><input type="number" id="pAQI"> <label>Actual AQI: </label><input type="number" id="aAQI" placeholder="Enter actual AQI">
+  <button onclick="evalOne()">Evaluate</button><h3 id="errRes">Absolute Error: --</h3></div></section>
+</div>
+<footer><h3>AirCaste | Team AeroPulse</h3><p>Air Pollution – Weather Coupled Forecasting System · Delhi NCR Focus · 72-Hour AQI Forecasting</p><p class="small" style="color:#9fc3ca">SIH26082 · Fire hotspots are simulated – connect NASA FIRMS for real fires</p></footer>
+<div id="toast"></div>
+<script>
+const $=s=>document.querySelector(s),EVERY=300;
+const LOC={Delhi:[28.61,77.21],Noida:[28.57,77.32],Gurugram:[28.46,77.03],Faridabad:[28.41,77.31]};
+const CATS=[[50,'Good','#16a34a'],[100,'Moderate','#ca8a04'],[150,'Unhealthy (Sensitive)','#ea580c'],[200,'Unhealthy','#dc2626'],[300,'Very Unhealthy','#9333ea'],[500,'Hazardous','#9f1239']];
+const cat=a=>CATS.find(c=>a<=c[0])||CATS[5];
+const P25=[[0,12,0,50],[12.1,35.4,51,100],[35.5,55.4,101,150],[55.5,150.4,151,200],[150.5,250.4,201,300],[250.5,500,301,500]];
+const P10=[[0,54,0,50],[55,154,51,100],[155,254,101,150],[255,354,151,200],[355,424,201,300],[425,604,301,500]];
+const sub=(c,t)=>{for(const[l,h,a,b]of t)if(c<=h)return Math.round((b-a)/(h-l)*(Math.max(c,l)-l)+a);return 500};
+const aqiOf=(a,b)=>Math.max(sub(a,P25),sub(b,P10));
+let D,R,last={},left=EVERY,logs=[];
+
+/* ---------- 1. DATA COLLECTION ---------- */
+const get=async u=>{const c=new AbortController();setTimeout(()=>c.abort(),8000);const r=await fetch(u,{signal:c.signal});if(!r.ok)throw 0;return r.json()};
+async function load(loc){
+ const[la,lo]=LOC[loc];
+ try{
+  const[a,w]=await Promise.all([
+   get(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${la}&longitude=${lo}&hourly=pm10,pm2_5,ozone,nitrogen_dioxide&past_days=2&forecast_days=4&timezone=Asia%2FKolkata`),
+   get(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&hourly=temperature_2m,temperature_850hPa,wind_speed_10m,wind_direction_10m,boundary_layer_height&wind_speed_unit=ms&past_days=2&forecast_days=4&timezone=Asia%2FKolkata`)]);
+  const f=x=>x.map(v=>v==null?0:v),H=a.hourly,W=w.hourly;if(H.time.length<144||W.time.length<144)throw 0;
+  return{live:1,t:H.time,pm25:f(H.pm2_5),pm10:f(H.pm10),o3:f(H.ozone),no2:f(H.nitrogen_dioxide),t2:f(W.temperature_2m),t850:f(W.temperature_850hPa),ws:f(W.wind_speed_10m),wd:f(W.wind_direction_10m),pbl:f(W.boundary_layer_height)};
+ }catch(e){return sim(loc)}
+}
+function rnd(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function sim(loc){
+ const now=new Date(),st=new Date(now.getFullYear(),now.getMonth(),now.getDate()-2),k=Object.keys(LOC).indexOf(loc),r=rnd(now.getDate()*97+k*13),p=n=>String(n).padStart(2,'0');
+ const o={live:0,t:[],pm25:[],pm10:[],o3:[],no2:[],t2:[],t850:[],ws:[],wd:[],pbl:[]};
+ for(let i=0;i<144;i++){
+  const d=new Date(st.getTime()+i*36e5),h=d.getHours(),ph=(h-8)/24*2*Math.PI,pm=Math.max(20,120-k*6+55*Math.cos(ph)+45*Math.sin(i/17)+(r()-.5)*28);
+  o.t.push(`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(h)}:00`);
+  o.pm25.push(+pm.toFixed(1));o.pm10.push(+(pm*1.75+20+(r()-.5)*20).toFixed(1));o.o3.push(+(18+55*Math.max(0,Math.sin((h-8)/12*Math.PI))+r()*8).toFixed(1));o.no2.push(+(40+24*Math.cos(ph)+r()*8).toFixed(1));
+  const t2=13+9*Math.sin((h-9)/24*2*Math.PI),night=h<9||h>20;o.t2.push(+t2.toFixed(1));o.t850.push(+(t2-9+(night?6.5+3*Math.sin(i/11):0)).toFixed(1));
+  const ws=Math.max(.3,1.4+1.8*Math.max(0,Math.sin((h-9)/24*2*Math.PI))+(r()-.5));o.ws.push(+ws.toFixed(1));o.wd.push(Math.round(300+45*Math.sin(i/13)+(r()-.5)*20));o.pbl.push(Math.round(night?150+r()*200:300+900*Math.max(0,Math.sin((h-8)/10*Math.PI))));
+ }
+ return o;
+}
+
+/* ---------- PROCESSING ---------- */
+function process(D,loc){
+ const n=48+new Date().getHours(),aqi=D.pm25.map((v,i)=>aqiOf(v,D.pm10[i]));
+ const inv=D.t850.map((v,i)=>{const d=v-D.t2[i];return{d,on:d>-4&&D.ws[i]<3}});
+ const fc=aqi.map((v,i)=>Math.min(500,Math.round(v*(inv[i].on?1.12:1))));
+ const r=rnd(7),fires=Array.from({length:45},()=>({lat:29.9+r()*1.9,lon:74.2+r()*2.2}));
+ const c0={lat:fires.reduce((s,f)=>s+f.lat,0)/45,lon:fires.reduce((s,f)=>s+f.lon,0)/45};
+ let dx=0,dy=0;const tr=[{lat:c0.lat,lon:c0.lon,km:0}];
+ for(let k=1;k<=72;k++){const i=n+k,sp=D.ws[i]*1.5*3.6,a=((D.wd[i]+180)%360)*Math.PI/180;dx+=sp*Math.sin(a);dy+=sp*Math.cos(a);tr.push({lat:c0.lat+dy/111,lon:c0.lon+dx/96,km:Math.hypot(dx,dy)})}
+ const[la,lo]=LOC[loc],dist=tr.map(p=>Math.hypot((p.lat-la)*111,(p.lon-lo)*96));
+ const ob=[],fo=[];for(let i=n-24;i<n;i++){ob.push(aqi[i]);fo.push(fc[i-24])}
+ const e=ob.map((v,i)=>fo[i]-v),mae=e.reduce((s,x)=>s+Math.abs(x),0)/24,rmse=Math.sqrt(e.reduce((s,x)=>s+x*x,0)/24),hit=ob.filter((v,i)=>cat(v)[1]==cat(fo[i])[1]).length/24*100,bias=e.reduce((s,x)=>s+x,0)/24;
+ return{n,aqi,inv,fc,fires,c0,tr,dist,ob,fo,mae,rmse,hit,bias,loc};
+}
+
+/* ---------- CHART ---------- */
+function chart(cv,S,o){
+ const d=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;cv.width=w*d;cv.height=h*d;const c=cv.getContext('2d');c.scale(d,d);
+ const L=42,Rg=10,T=24,B=26,N=S[0].d.length,mn=0,mx=o.max||Math.max(...S.flatMap(s=>s.d))*1.12;
+ const X=i=>L+i*(w-L-Rg)/(N-1),Y=v=>T+(1-(v-mn)/(mx-mn))*(h-T-B);
+ if(o.bands)CATS.forEach((k,i)=>{const lo=i?CATS[i-1][0]:0;if(lo>=mx)return;c.fillStyle=k[2]+'22';c.fillRect(L,Y(Math.min(k[0],mx)),w-L-Rg,Y(lo)-Y(Math.min(k[0],mx)))});
+ c.font='11px Segoe UI';c.fillStyle='#687d86';c.strokeStyle='#d5e3e8';
+ for(let i=0;i<=5;i++){const v=mx*i/5,y=Y(v);c.beginPath();c.moveTo(L,y);c.lineTo(w-Rg,y);c.stroke();c.fillText(Math.round(v),6,y+4)}
+ for(let i=0;i<N;i+=o.step)c.fillText(o.labels[i],X(i)-14,h-8);
+ S.forEach((s,j)=>{c.strokeStyle=s.color;c.lineWidth=2.2;c.setLineDash(s.dash?[6,4]:[]);c.beginPath();s.d.forEach((v,i)=>i?c.lineTo(X(i),Y(v)):c.moveTo(X(i),Y(v)));c.stroke();c.setLineDash([]);c.fillStyle=s.color;c.fillRect(L+8+j*110,6,10,10);c.fillStyle='#263b45';c.fillText(s.name,L+22+j*110,15)});
+}
+const lab=t=>t.slice(8,10)+'/'+t.slice(5,7)+' '+t.slice(11,13)+'h';
+
+/* ---------- MAP (schematic outlines of Punjab, Haryana, Delhi) ---------- */
+const PB=[[74.5,29.95],[74,30.9],[74.2,31.6],[74.6,32],[75.1,32.5],[75.8,32.4],[76.2,32.1],[76.6,31.8],[76.9,31.2],[76.6,30.6],[76.4,30.1],[75.9,29.9],[75.4,29.6],[74.9,29.7]];
+const HR=[[76.4,30.1],[76.9,30.9],[77.3,30.6],[77.6,30.3],[77.2,29.3],[77.3,28.5],[77.1,28.1],[76.8,27.7],[76.3,27.9],[75.7,28.1],[75.1,28.5],[74.5,29.2],[74.8,29.6],[75.4,29.6],[75.9,29.9]];
+const DL=[[76.85,28.65],[77,28.88],[77.35,28.8],[77.3,28.5],[77,28.4]];
+const CIT=[['Amritsar',31.63,74.87],['Ludhiana',30.9,75.85],['Chandigarh',30.73,76.78],['Patiala',30.34,76.39],['Bathinda',30.21,74.95],['Karnal',29.69,76.99],['Rohtak',28.9,76.6],['Delhi',28.61,77.21],['Noida',28.57,77.32],['Gurugram',28.46,77.03],['Faridabad',28.41,77.31]];
+const px=(la,lo)=>[+((lo-73.5)*96).toFixed(1),+((32.4-la)*111).toFixed(1)],poly=(a,f,s)=>`<polygon points="${a.map(p=>px(p[1],p[0]).join(',')).join(' ')}" fill="${f}" stroke="${s}" stroke-width="1.5"/>`;
+function drawMap(){
+ if(!R)return;const k=+$('#hr').value,p=R.tr[k],[x,y]=px(p.lat,p.lon),rad=25+k*1.4,dd=R.dist[k],near=dd<rad+60;
+ let s=`<svg viewBox="0 0 432 511" style="background:linear-gradient(#cfe6f0,#e3f0f4)"><defs><radialGradient id="pg"><stop offset="0" stop-color="#ea580c" stop-opacity=".65"/><stop offset="1" stop-color="#facc15" stop-opacity=".1"/></radialGradient></defs>`;
+ for(let lo=74;lo<=78;lo++){const X=px(30,lo)[0];s+=`<line x1="${X}" y1="0" x2="${X}" y2="511" stroke="#b6cdd6" stroke-dasharray="3 4"/><text x="${X+3}" y="505" font-size="10" fill="#6b8791">${lo}°E</text>`}
+ for(let la=28;la<=32;la++){const Y=px(la,74)[1];s+=`<line x1="0" y1="${Y}" x2="432" y2="${Y}" stroke="#b6cdd6" stroke-dasharray="3 4"/><text x="4" y="${Y-3}" font-size="10" fill="#6b8791">${la}°N</text>`}
+ s+=poly(PB,'#dcefd9','#6aa57a')+poly(HR,'#eef3d2','#a3b35a')+poly(DL,'#fbd5d5','#dc2626');
+ s+=`<text x="90" y="105" font-size="22" font-weight="700" fill="#5d9a6d55">PUNJAB</text><text x="215" y="330" font-size="22" font-weight="700" fill="#8a9a3d77">HARYANA</text>`;
+ let tp='M'+px(R.c0.lat,R.c0.lon).join(',');for(let j=1;j<=k;j++)tp+=' L'+px(R.tr[j].lat,R.tr[j].lon).join(',');
+ s+=`<path d="${tp}" stroke="#7c2d12" stroke-width="2" stroke-dasharray="5 4" fill="none"/><circle cx="${x}" cy="${y}" r="${rad}" fill="url(#pg)" stroke="#ea580c" stroke-dasharray="4 3"/>`;
+ R.fires.forEach(f=>{const[a,b]=px(f.lat,f.lon);s+=`<circle cx="${a}" cy="${b}" r="3" fill="#dc2626"/><circle class="fire" cx="${a}" cy="${b}" r="3" fill="none" stroke="#f97316"/>`});
+ CIT.forEach(c=>{const[a,b]=px(c[1],c[2]),sel=c[0]==R.loc;s+=`<rect x="${a-3}" y="${b-3}" width="6" height="6" fill="${sel?'#dc2626':'#0c303a'}"/><text x="${a+7}" y="${b+4}" font-size="${sel?12:10}" font-weight="${sel?700:400}" fill="#0c303a">${c[0]}</text>`});
+ s+=`<circle cx="${x}" cy="${y}" r="5" fill="#7c2d12" stroke="#fff" stroke-width="2"/><text x="${x+9}" y="${y-8}" font-size="12" font-weight="700" fill="#7c2d12">+${k}h</text>`;
+ const wd=Math.round(((D.wd[R.n+k]+180)%360)/45)%8;s+=`<g transform="translate(385 45)"><circle r="26" fill="#fff" stroke="#9db8c1"/><text y="-30" text-anchor="middle" font-size="10" fill="#0c303a">N</text><g transform="rotate(${(D.wd[R.n+k]+180)%360})"><path d="M0,-18 L6,6 L0,2 L-6,6Z" fill="#168477"/></g></g>`;
+ s+=`<text x="8" y="22" font-size="11" fill="#0c303a">🔥 simulated hotspots · outlines approximate · 1 px ≈ 1 km</text></svg>`;
+ $('#map').innerHTML=s;$('#hrLbl').textContent=`Hour +${k} (${lab(D.t[R.n+k])})`;
+ const first=R.dist.findIndex((d,i)=>d<25+i*1.4+60);
+ $('#plumeBody').innerHTML=`<div class="row"><span>Active hotspots</span><b>${R.fires.length}</b></div><div class="row"><span>Plume moving towards</span><b>${['N','NE','E','SE','S','SW','W','NW'][wd]}</b></div><div class="row"><span>Plume centre (+${k}h)</span><b>${p.lat.toFixed(2)}°N, ${p.lon.toFixed(2)}°E</b></div><div class="row"><span>Distance travelled</span><b>${p.km.toFixed(0)} km</b></div><div class="row"><span>Distance to ${R.loc}</span><b style="color:${near?'#dc2626':'#168477'}">${dd.toFixed(0)} km</b></div><div class="row"><span>Plume reaches ${R.loc}</span><b>${first>=0?'in ~'+first+' h':'not within 72 h'}</b></div><p class="small" style="margin-top:10px">Plume centre is moved hourly with forecast wind (transport ≈ 1.5 × 10 m wind) and grows with time. ${near?'<b style="color:#dc2626">Plume is close to '+R.loc+' at this hour.</b>':''}</p>`;
+}
+
+/* ---------- RENDER ---------- */
+function render(){
+ const n=R.n,i=n,k=R.aqi[i],ct=cat(k),c25=cat(sub(D.pm25[i],P25)),c10=cat(sub(D.pm10[i],P10));
+ $('#src').textContent=D.live?'🟢 Live data (Open-Meteo)':'🟡 Simulated data (offline)';$('#hSrc').textContent=$('#src').textContent;$('#hAqi').textContent='AQI: '+k+' · '+ct[1];$('#hLoc').textContent='📍 '+R.loc;
+ $('#lastUpdate').textContent='Last updated: '+new Date().toLocaleString();
+ const K=[['Air Quality Index',k,'Overall AQI · '+ct[1],ct[2]],['PM2.5',Math.round(D.pm25[i]),'µg/m³ · '+c25[1],c25[2]],['PM10',Math.round(D.pm10[i]),'µg/m³ · '+c10[1],c10[2]],['Ozone (O₃)',Math.round(D.o3[i]),'µg/m³',D.o3[i]>100?'#ea580c':'#16a34a'],['Nitrogen Oxides (NOx)',Math.round(D.no2[i]),'µg/m³ (NO₂)',D.no2[i]>80?'#ea580c':'#16a34a'],['Temperature',D.t2[i].toFixed(1)+'°C','2 m air temperature','#168477'],['Wind Speed',(D.ws[i]*3.6).toFixed(1),'km/h','#168477'],['PBL Height',Math.round(D.pbl[i]),'Metres','#168477']];
+ $('#cards').innerHTML=K.map(x=>`<div class="card" style="--c:${x[3]}"><h3>${x[0]}</h3><h2>${x[1]}</h2><p>${x[2]}</p></div>`).join('');
+ chart($('#c2'),[{name:'PM2.5',d:D.pm25.slice(n-24,n),color:'#ea580c'},{name:'PM10',d:D.pm10.slice(n-24,n),color:'#ca8a04'},{name:'O₃',d:D.o3.slice(n-24,n),color:'#16a34a'},{name:'NO₂',d:D.no2.slice(n-24,n),color:'#9333ea'}],{labels:D.t.slice(n-24,n).map(lab),step:4});
+ // inversion
+ const cur=R.inv[i],nx=R.inv.slice(n,n+72),hrs=nx.filter(x=>x.on).length,lowP=D.pbl[i]<500;
+ $('#invStatus').innerHTML='Status: '+(cur.on?'<span style="color:#e6a52d">INVERSION DETECTED</span>':'<span style="color:#16a34a">No inversion – normal mixing</span>');
+ $('#invBody').innerHTML=`<p class="small">Inversion = temperature increases (or barely falls) with height, trapping pollutants near the ground. Rule used: T(850 hPa) − T(2 m) &gt; −4 °C and wind &lt; 3 m/s.</p><div class="row"><span>T(850 hPa) − T(2 m)</span><b>${cur.d.toFixed(1)} °C</b></div><div class="row"><span>Wind (10 m)</span><b>${D.ws[i]} m/s</b></div><div class="row"><span>PBL height</span><b>${Math.round(D.pbl[i])} m ${lowP?'(shallow – poor dispersion)':''}</b></div><div class="row"><span>Inversion hours in next 72 h</span><b>${hrs} h</b></div><p class="small" style="margin-top:10px">Next 72 hours (orange = inversion):</p><div class="strip">${nx.map((x,j)=>`<i class="${x.on?'on':''}" title="+${j}h"></i>`).join('')}</div>`;
+ // forecast
+ const F=R.fc.slice(n,n+73),seg=[F.slice(0,25),F.slice(24,49),F.slice(48,73)];
+ $('#fcards').innerHTML=seg.map((s,j)=>{const m=Math.max(...s),c=cat(m);return`<div style="--c:${c[2]}"><h4>${j*24} - ${j*24+24} Hours</h4><strong>${m}</strong><p class="small">Peak AQI · ${c[1]}</p></div>`}).join('');
+ chart($('#c1'),[{name:'AQI forecast',d:F,color:'#0c303a'},{name:'Raw model AQI',d:R.aqi.slice(n,n+73),color:'#168477',dash:1}],{labels:D.t.slice(n,n+73).map(lab),step:12,bands:1,max:Math.max(320,...F)});
+ // evaluation
+ chart($('#c3'),[{name:'Observed',d:R.ob,color:'#16a34a'},{name:'Forecast',d:R.fo,color:'#0c303a',dash:1}],{labels:D.t.slice(n-24,n).map(lab),step:4});
+ $('#ev').innerHTML=`<div><b>${R.mae.toFixed(1)}</b>MAE</div><div><b>${R.rmse.toFixed(1)}</b>RMSE</div><div><b>${R.bias.toFixed(1)}</b>Bias</div><div><b>${R.hit.toFixed(0)}%</b>Category hit</div>`;
+ $('#pAQI').value=F[24];
+ // alerts
+ const mx=Math.max(...F),mi=F.indexOf(mx),A=[];
+ if(mx>200)A.push(['danger',`Peak AQI ${mx} (${cat(mx)[1]}) expected at ${lab(D.t[n+mi])} (+${mi} h). Avoid outdoor activity; sensitive groups stay indoors.`]);
+ else if(mx>150)A.push(['warn',`AQI may reach ${mx} (${cat(mx)[1]}) around ${lab(D.t[n+mi])}. Sensitive individuals should take precautions.`]);
+ else A.push(['info',`No severe AQI expected in the next 72 h (peak ${mx}, ${cat(mx)[1]}).`]);
+ const h24=R.inv.slice(n,n+24).filter(x=>x.on).length;if(h24>=6)A.push(['warn',`Atmospheric inversion expected for ${h24} of the next 24 hours – pollutants will stay trapped near the ground.`]);
+ const fi=R.dist.findIndex((d,j)=>d<25+j*1.4+60);if(fi>=0)A.push(['danger',`Stubble-burning plume projected to reach ${R.loc} in about ${fi} hours.`]);else A.push(['info','Stubble-burning plume is not expected to reach '+R.loc+' within 72 hours.']);
+ A.push([k>200?'danger':k>150?'warn':'info',`Current AQI in ${R.loc}: ${k} – ${ct[1]}.`]);
+ $('#alertBox').innerHTML=A.map(a=>`<div class="alert ${a[0]}">${a[1]}</div>`).join('');
+ drawMap();
+}
+function evalOne(){const p=+$('#pAQI').value,a=$('#aAQI').value;if(a===''||p<0||a<0){$('#errRes').textContent='Enter valid non-negative values';return}$('#errRes').textContent=`Absolute Error: ${Math.abs(p-a)} (Forecast ${p} vs Actual ${a})`}
+
+/* ---------- 7. AUTO UPDATE ---------- */
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',3500)}
+async function refresh(manual,locChange){
+ const loc=$('#location').value;D=await load(loc);R=process(D,loc);const n=R.n,sig=loc+D.t[n]+D.pm25[n]+D.pm10[n]+D.ws[n];
+ const changed=sig!==last[loc];render();
+ const msg=changed?'New data processed – forecast & alerts updated':`✔ Data checked – forecast is current (latest reading ${D.t[n].slice(11,16)} hrs · AQI ${R.aqi[n]} · PM2.5 ${Math.round(D.pm25[n])} µg/m³)`;
+ if(changed||manual){logs.unshift(new Date().toLocaleTimeString()+' · '+loc+' · '+msg);logs=logs.slice(0,5);$('#log').innerHTML=logs.join('<br>');if(!locChange)toast(msg)}
+ $('#processStatus').textContent=msg+' ('+loc+').';last[loc]=sig;left=EVERY;
+}
+setInterval(()=>{left--;$('#cd').textContent='Next check: '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0');if(left<=0)refresh()},1000);
+addEventListener('resize',()=>R&&render());
+refresh();
+</script>
+</body>
+</html>
